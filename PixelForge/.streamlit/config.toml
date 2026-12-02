@@ -1,9 +1,13 @@
+# Must match the palette in ui/theme.py. Streamlit uses these for its own
+# widgets (slider tracks, toggles, menus) and paints the page with them before
+# the stylesheet lands, so a mismatch shows as a flash or as dark controls on
+# a light page.
 [theme]
-base = "dark"
-primaryColor = "#ff4d2e"
-backgroundColor = "#0c2340"
-secondaryBackgroundColor = "#07182e"
-textColor = "#f1ead9"
+base = "light"
+primaryColor = "#e2502a"
+backgroundColor = "#f6f3ee"
+secondaryBackgroundColor = "#fffdfa"
+textColor = "#17150f"
 
 [server]
 maxUploadSize = 40

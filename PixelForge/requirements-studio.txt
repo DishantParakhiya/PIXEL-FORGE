@@ -1,0 +1,6 @@
+# What PixelForge Studio (server.py + web/) needs, and nothing else. The Docker image installs this.
+fastapi>=0.110
+uvicorn>=0.29
+opencv-python-headless>=4.8,<6
+numpy>=1.24
+Pillow>=10.0

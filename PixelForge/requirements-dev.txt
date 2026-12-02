@@ -1,0 +1,4 @@
+# Test-only dependencies. Kept out of requirements.txt so deployments stay lean.
+-r requirements.txt
+pytest>=7.4
+httpx>=0.27              # FastAPI's TestClient

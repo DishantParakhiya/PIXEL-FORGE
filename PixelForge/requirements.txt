@@ -1,6 +1,5 @@
-streamlit>=1.40
-opencv-python-headless>=4.8
-numpy>=1.24
-Pillow>=10.0
-matplotlib>=3.7
-pytest>=7.4
+# Everything, for running locally: the Studio plus the classic Streamlit interface.
+# Tested against fastapi 0.165, uvicorn 0.54, opencv 5.0, numpy 2.5, Pillow 13, streamlit 1.66.
+-r requirements-studio.txt
+matplotlib>=3.7          # plots in the classic interface
+streamlit>=1.49          # the classic interface, app.py

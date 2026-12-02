@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge Studio — classical computer vision in your browser</title>
+<meta name="description" content="An image editor built on 55 classical computer-vision algorithms. Stack them into a pipeline, score every result, and export it as runnable Python. No neural networks.">
+<meta property="og:title" content="PixelForge Studio">
+<meta property="og:description" content="55 classical computer-vision algorithms in one editor. Build a pipeline, score it, export it as Python.">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cg fill='%2317150f'%3E%3Crect width='8' height='8' rx='1.5'/%3E%3Crect x='11' width='8' height='8' rx='1.5' opacity='.55'/%3E%3Crect x='22' width='8' height='8' rx='1.5'/%3E%3Crect y='11' width='8' height='8' rx='1.5' opacity='.3'/%3E%3Crect x='22' y='11' width='8' height='8' rx='1.5' opacity='.72'/%3E%3Crect y='22' width='8' height='8' rx='1.5'/%3E%3Crect x='11' y='22' width='8' height='8' rx='1.5' opacity='.42'/%3E%3Crect x='22' y='22' width='8' height='8' rx='1.5'/%3E%3C/g%3E%3Crect x='11' y='11' width='8' height='8' rx='1.5' fill='%23e2502a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<!-- ================================================================ Welcome -->
+<section id="welcome" class="welcome" aria-label="Welcome">
+  <header class="w-top">
+    <a class="brand" href="/" aria-label="PixelForge home"><span class="mark"></span>PixelForge</a>
+    <nav class="w-links">
+      <button class="link" data-enter="learn">Learn<span class="hide-sm"> the algorithms</span></button>
+      <a class="link" href="https://github.com/DishantParakhiya/PIXEL-FORGE" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="w-hero">
+    <div class="w-copy">
+      <div class="eyebrow">Classical computer vision · no neural networks</div>
+      <h1>Develop images<br>like <em>film</em>.</h1>
+      <p class="lede">An image editor built on <b data-count="operations">55</b> classical algorithms. Stack them into a
+        pipeline, watch every stage develop, score every result, and export the whole thing as runnable Python.</p>
+      <div class="w-cta">
+        <button class="btn primary lg" id="w-open"><span data-icon="upload"></span>Open a photo</button>
+        <button class="btn lg" id="w-demo"><span data-icon="wave"></span>Watch the Fourier demo</button>
+      </div>
+      <p class="w-hint">or drop an image anywhere on this page &nbsp;·&nbsp; paste one with <kbd>Ctrl</kbd> <kbd>V</kbd></p>
+      <div class="w-shared" id="w-shared" hidden></div>
+    </div>
+    <div class="w-prints" id="w-prints" aria-hidden="true"></div>
+  </div>
+
+  <section class="w-section">
+    <div class="w-section-head">
+      <h2>Start with a sample</h2>
+      <p>Every sample is drawn in code, and each one is built to make a family of algorithms obviously succeed or fail.</p>
+    </div>
+    <div class="sample-grid" id="w-samples"></div>
+  </section>
+
+  <section class="w-section">
+    <div class="w-section-head">
+      <h2>One image, five stages</h2>
+      <p>Grayscale, blur, edges, then a morphological close: a real pipeline, rendered by this app.</p>
+    </div>
+    <div class="filmstrip" id="w-strip"></div>
+  </section>
+
+  <section class="w-section w-features">
+    <article>
+      <span class="feat-icon" data-icon="layers"></span>
+      <h3>One editor, every stage visible</h3>
+      <p>Pick tools from the left, tune them on the right, and watch the pipeline grow along the bottom. Drag to reorder, switch a stage off, click any stage to inspect it.</p>
+    </article>
+    <article>
+      <span class="feat-icon" data-icon="chart"></span>
+      <h3>Numbers, not vibes</h3>
+      <p>Every result carries SSIM, PSNR, pixels moved and a live histogram. Compare puts rival algorithms side by side and lets the scores decide.</p>
+    </article>
+    <article>
+      <span class="feat-icon" data-icon="code"></span>
+      <h3>Export the real code</h3>
+      <p>Download any pipeline as a Python script that runs with nothing but OpenCV and NumPy. It is the exact source that ran, lifted out of the engine.</p>
+    </article>
+  </section>
+
+  <footer class="w-foot">
+    <span><span data-count="operations">55</span> operations · <span data-count="categories">9</span> categories · <span data-count="presets">12</span> recipes · uploads are never stored</span>
+    <a href="https://github.com/DishantParakhiya/PIXEL-FORGE" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+  </footer>
+</section>
+
+<!-- ================================================================= Studio -->
+<div id="studio" class="studio" hidden>
+  <header class="topbar">
+    <div class="tb-left">
+      <button class="icon-btn only-mobile" id="tools-toggle" aria-label="Show tools"><span data-icon="menu"></span></button>
+      <a class="brand" href="/" aria-label="PixelForge home"><span class="mark"></span><span class="brand-word">PixelForge</span></a>
+      <button class="image-chip" id="image-chip" aria-label="Change image">
+        <img alt="" id="chip-thumb"><span class="chip-text"><b id="chip-name">image</b><small id="chip-dims"></small></span>
+        <span data-icon="chevronDown"></span>
+      </button>
+    </div>
+    <nav class="modes" role="tablist" aria-label="Workspace">
+      <button role="tab" data-mode="edit" aria-selected="true"><span data-icon="sliders"></span>Edit</button>
+      <button role="tab" data-mode="compare"><span data-icon="columns"></span>Compare</button>
+      <button role="tab" data-mode="learn"><span data-icon="book"></span>Learn</button>
+    </nav>
+    <div class="tb-right">
+      <button class="icon-btn" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><span data-icon="undo"></span></button>
+      <button class="icon-btn" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><span data-icon="redo"></span></button>
+      <button class="icon-btn" id="help" aria-label="Keyboard shortcuts" title="Shortcuts (?)"><span data-icon="keyboard"></span></button>
+      <span class="tb-sep"></span>
+      <button class="btn ghost" id="share-btn"><span data-icon="link"></span><span class="hide-sm">Share</span></button>
+      <button class="btn accent" id="export-btn"><span data-icon="download"></span><span class="hide-sm">Export</span></button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Edit -->
+    <section class="view view-edit" data-view="edit">
+      <aside class="tools" id="tools" aria-label="Tools"></aside>
+      <section class="canvas-col">
+        <div class="stage" id="stage">
+          <div class="busy" id="busy"></div>
+          <div class="hud" id="hud"></div>
+          <div class="stage-inner" id="stage-inner">
+            <div class="frame" id="frame">
+              <img class="layer base" id="layer-base" alt="Before">
+              <img class="layer out" id="layer-out" alt="After">
+              <div class="split" id="split"><button class="knob" id="knob" aria-label="Drag to compare"><span data-icon="splitArrows"></span></button></div>
+              <span class="tag l" id="tag-l">Original</span><span class="tag r" id="tag-r">Result</span>
+            </div>
+            <div class="pair" id="pair" hidden></div>
+            <div class="spectra" id="spectra" hidden></div>
+          </div>
+          <div class="stage-bar" id="stage-bar"></div>
+        </div>
+        <div class="timeline" id="timeline" aria-label="Pipeline"></div>
+      </section>
+      <aside class="inspector" id="inspector" aria-label="Inspector"></aside>
+    </section>
+
+    <!-- Compare -->
+    <section class="view view-compare" data-view="compare" hidden>
+      <div class="page" id="compare"></div>
+    </section>
+
+    <!-- Learn -->
+    <section class="view view-learn" data-view="learn" hidden>
+      <aside class="learn-nav" id="learn-nav" aria-label="Topics"></aside>
+      <article class="learn-article" id="learn-article"></article>
+    </section>
+  </main>
+</div>
+
+<!-- =============================================================== Overlays -->
+<div class="drop-overlay" id="drop-overlay" hidden>
+  <div class="drop-card"><span data-icon="upload"></span><b>Drop to open</b><small>JPG or PNG, up to 40 MB</small></div>
+</div>
+
+<dialog class="sheet" id="library" aria-label="Choose an image">
+  <form method="dialog" class="sheet-head">
+    <h2>Choose an image</h2>
+    <button class="icon-btn" value="close" aria-label="Close"><span data-icon="x"></span></button>
+  </form>
+  <div class="lib-tabs" role="tablist">
+    <button role="tab" data-tab="upload" aria-selected="true"><span data-icon="upload"></span>Upload</button>
+    <button role="tab" data-tab="samples"><span data-icon="image"></span>Samples</button>
+    <button role="tab" data-tab="camera"><span data-icon="camera"></span>Camera</button>
+  </div>
+  <div class="lib-pane" data-pane="upload">
+    <button class="dropzone" id="lib-drop">
+      <span data-icon="upload"></span><b>Drop a photo here, or click to browse</b>
+      <small>JPG or PNG up to 40 MB. Phone photos are turned upright, transparency is flattened onto white.</small>
+    </button>
+  </div>
+  <div class="lib-pane" data-pane="samples" hidden><div class="sample-grid compact" id="lib-samples"></div></div>
+  <div class="lib-pane" data-pane="camera" hidden>
+    <div class="camera">
+      <video id="cam-video" playsinline muted></video>
+      <p class="cam-msg" id="cam-msg">Your camera stays on this page. Nothing is recorded until you press Capture.</p>
+      <div class="cam-actions">
+        <button class="btn" id="cam-start"><span data-icon="camera"></span>Start camera</button>
+        <button class="btn primary" id="cam-shot" disabled><span data-icon="aperture"></span>Capture</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<div class="popover" id="export-pop" hidden role="dialog" aria-label="Export">
+  <div class="pop-sec">
+    <div class="pop-label">Image</div>
+    <div class="seg small" id="exp-format">
+      <button data-v="PNG" aria-pressed="true">PNG</button><button data-v="JPEG">JPEG</button><button data-v="WebP">WebP</button>
+    </div>
+    <label class="switch-row"><span>Full resolution<small>Runs the pipeline on the original upload</small></span>
+      <button class="switch" role="switch" aria-checked="false" id="exp-full"><i></i></button></label>
+    <button class="btn accent block" id="exp-image"><span data-icon="download"></span>Download image</button>
+  </div>
+  <div class="pop-sec">
+    <div class="pop-label">Pipeline</div>
+    <button class="menu-item" id="exp-code"><span data-icon="code"></span><span>Python script<small>Runs with just OpenCV and NumPy</small></span></button>
+    <button class="menu-item" id="exp-recipe"><span data-icon="copy"></span><span>Copy recipe<small>Plain-text list for a report</small></span></button>
+    <button class="menu-item" id="exp-link"><span data-icon="link"></span><span>Copy share link<small>Rebuilds every stage and setting</small></span></button>
+  </div>
+</div>
+
+<dialog class="sheet narrow" id="shortcuts" aria-label="Keyboard shortcuts">
+  <form method="dialog" class="sheet-head">
+    <h2>Keyboard shortcuts</h2>
+    <button class="icon-btn" value="close" aria-label="Close"><span data-icon="x"></span></button>
+  </form>
+  <dl class="keys">
+    <dt><kbd>\</kbd> hold</dt><dd>Show the original</dd>
+    <dt><kbd>B</kbd></dt><dd>Split view on and off</dd>
+    <dt><kbd>D</kbd></dt><dd>Difference map</dd>
+    <dt><kbd>F</kbd> · <kbd>0</kbd></dt><dd>Fit to screen · 100%</dd>
+    <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoom in and out</dd>
+    <dt><kbd>/</kbd></dt><dd>Search tools</dd>
+    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous / next stage</dd>
+    <dt><kbd>H</kbd></dt><dd>Switch the selected stage on or off</dd>
+    <dt><kbd>Del</kbd></dt><dd>Remove the selected stage</dd>
+    <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Undo · add <kbd>Shift</kbd> to redo</dd>
+    <dt><kbd>E</kbd></dt><dd>Export</dd>
+    <dt><kbd>?</kbd></dt><dd>This list</dd>
+  </dl>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<input type="file" id="file-input" accept="image/png,image/jpeg" hidden>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

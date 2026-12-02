@@ -1,0 +1,35 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: PixelForge/requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r PixelForge/requirements-dev.txt
+
+      - name: Run the test suite
+        working-directory: PixelForge
+        run: pytest -q
+
+      - name: Check the banner still renders
+        working-directory: PixelForge
+        run: python tools/make_banner.py

@@ -42,6 +42,26 @@ def rotate(img: np.ndarray, angle: str = "90") -> np.ndarray:
     return cv2.rotate(img, code[int(angle)])
 
 
+def rotate_free(img: np.ndarray, angle: float = 15.0, scale: float = 1.0,
+                expand: bool = True) -> np.ndarray:
+    """Affine rotation about the centre, optionally growing the canvas to fit.
+
+    Unlike the 90-degree case this interpolates, so repeated use softens the
+    image. Corners that rotate in from outside are filled with white.
+    """
+    h, w = img.shape[:2]
+    matrix = cv2.getRotationMatrix2D((w / 2, h / 2), float(angle), max(float(scale), 0.05))
+    out_w, out_h = w, h
+    if expand:
+        cos, sin = abs(matrix[0, 0]), abs(matrix[0, 1])
+        out_w, out_h = int(h * sin + w * cos), int(h * cos + w * sin)
+        matrix[0, 2] += out_w / 2 - w / 2
+        matrix[1, 2] += out_h / 2 - h / 2
+    border = 255 if img.ndim == 2 else (255, 255, 255)
+    return cv2.warpAffine(img, matrix, (max(1, out_w), max(1, out_h)),
+                          flags=cv2.INTER_CUBIC, borderValue=border)
+
+
 def flip(img: np.ndarray, mode: str = "Horizontal") -> np.ndarray:
     return cv2.flip(img, {"Horizontal": 1, "Vertical": 0, "Both": -1}[mode])
 

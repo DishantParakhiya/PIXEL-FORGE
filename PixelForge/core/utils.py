@@ -113,6 +113,22 @@ def encode_png(img: np.ndarray) -> bytes:
     return buf.tobytes()
 
 
+FORMATS = {
+    "PNG": (".png", "image/png", []),
+    "JPEG": (".jpg", "image/jpeg", [cv2.IMWRITE_JPEG_QUALITY, 95]),
+    "WebP": (".webp", "image/webp", [cv2.IMWRITE_WEBP_QUALITY, 95]),
+}
+
+
+def encode_image(img: np.ndarray, fmt: str = "PNG") -> tuple[bytes, str, str]:
+    """Encode for download. Returns ``(bytes, file_extension, mime_type)``."""
+    extension, mime, flags = FORMATS[fmt]
+    ok, buf = cv2.imencode(extension, to_bgr(img) if fmt != "PNG" else img, flags)
+    if not ok:
+        raise ValueError(f"Could not encode the image as {fmt}.")
+    return buf.tobytes(), extension, mime
+
+
 def to_data_uri(img: np.ndarray, quality: int = 90) -> str:
     """JPEG data-URI used to embed thumbnails in HTML."""
     ok, buf = cv2.imencode(".jpg", to_bgr(img), [cv2.IMWRITE_JPEG_QUALITY, quality])

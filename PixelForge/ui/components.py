@@ -6,17 +6,21 @@ import matplotlib
 import numpy as np
 import streamlit as st
 
-from core import histograms, utils
+from core import histograms, metrics, utils
 from core.registry import Op
 from . import theme
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-PAPER = "#f1ead9"
-MUTED = "#9fb3cc"
-SAFE = "#ff4d2e"
-AMBER = "#f7b733"
+# Plot palette: these are drawn onto the paper page, so they must read as ink.
+INK = "#17150f"
+MUTED = "#8a8173"
+ACCENT = "#e2502a"
+AMBER = "#c2820c"
+BLUE = "#3b6fd8"
+GRID = (23 / 255, 21 / 255, 15 / 255, 0.16)
+CHANNELS = {"B": "#3b6fd8", "G": "#2f8f5b", "R": "#d8452b"}
 
 
 # --------------------------------------------------------------------------- #
@@ -78,20 +82,39 @@ def frames(items: list[tuple[str, np.ndarray, str]], layout: str = "strip", thum
 # --------------------------------------------------------------------------- #
 # Before / after viewing
 # --------------------------------------------------------------------------- #
+# Capping the print makes the iframe height exact. The cap sits just under the
+# Lab's right-hand column at common desktop widths; above the column width the
+# print would shrink and leave dead space under it.
+REVEAL_MAX_WIDTH = 640
+
+
 def _reveal_html(before: np.ndarray, after: np.ndarray) -> tuple[str, int]:
+    """Drag-to-reveal print, plus the exact iframe height it needs.
+
+    The iframe gets a fixed height from Python, but the page inside is fluid,
+    so an uncapped print leaves a block of dead space whenever the column is
+    narrower than the image. Capping the width pins the rendered height.
+    """
     h, w = before.shape[:2]
+    shown_w = min(w, REVEAL_MAX_WIDTH)
+    shown_h = round(h * shown_w / w)
     uri_b, uri_a = utils.to_data_uri(before, 92), utils.to_data_uri(after, 92)
     page = f"""
 <style>
-html,body{{margin:0;background:transparent;font-family:system-ui,sans-serif;}}
-.print{{max-width:{w + 20}px;margin:0 auto;background:#f1ead9;padding:10px;box-sizing:border-box;box-shadow:0 18px 40px rgba(0,0,0,.45);}}
-.wrap{{position:relative;width:100%;aspect-ratio:{w}/{h};overflow:hidden;cursor:ew-resize;user-select:none;touch-action:none;background:#000;}}
+html,body{{margin:0;background:transparent;font-family:Inter,system-ui,sans-serif;}}
+body{{padding:0 0 18px;}}
+.print{{max-width:{shown_w + 20}px;margin:0 auto;background:#17150f;padding:10px;border-radius:14px;
+box-sizing:border-box;box-shadow:0 8px 18px rgba(23,21,15,.2);}}
+.wrap{{position:relative;width:100%;aspect-ratio:{w}/{h};overflow:hidden;cursor:ew-resize;user-select:none;
+touch-action:none;background:#000;border-radius:8px;}}
 .wrap img{{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;}}
 #before{{clip-path:inset(0 50% 0 0);}}
-.bar{{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#ff4d2e;}}
-.knob{{position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#ff4d2e;color:#fff;
-display:flex;align-items:center;justify-content:center;font:700 14px system-ui;box-shadow:0 2px 10px rgba(0,0,0,.5);}}
-.tag{{position:absolute;bottom:10px;padding:3px 10px;background:rgba(5,14,26,.78);color:#f1ead9;font:600 12px system-ui;border-radius:2px;}}
+.bar{{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#e2502a;}}
+.knob{{position:absolute;top:50%;left:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;
+background:#e2502a;color:#fff;border:2px solid #fffdfa;display:flex;align-items:center;justify-content:center;
+font:700 14px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.4);}}
+.tag{{position:absolute;bottom:10px;padding:4px 10px;background:rgba(23,21,15,.8);color:#f6f1e7;
+font:600 11.5px Inter,system-ui;letter-spacing:.02em;border-radius:6px;}}
 .tag.l{{left:10px}}.tag.r{{right:10px}}
 </style>
 <div class="print"><div class="wrap" id="w">
@@ -107,7 +130,7 @@ w.addEventListener('pointerdown',e=>{{drag=true;w.setPointerCapture(e.pointerId)
 w.addEventListener('pointermove',e=>{{if(drag)set(e.clientX);}});
 w.addEventListener('pointerup',()=>drag=false);
 </script>"""
-    return page, min(820, h + 46)
+    return page, shown_h + 42          # 20 print padding + 18 shadow room + 4 slack
 
 
 def _delta_map(before: np.ndarray, after: np.ndarray) -> tuple[np.ndarray, float]:
@@ -144,16 +167,18 @@ def compare(before: np.ndarray, after: np.ndarray, view: str = "Reveal") -> None
 
 
 # --------------------------------------------------------------------------- #
-# Plots (matplotlib, styled to match the cyanotype palette)
+# Plots (matplotlib, drawn as ink on the paper page)
 # --------------------------------------------------------------------------- #
 def _style(ax, title: str) -> None:
-    ax.set_facecolor((1, 1, 1, 0.03))
-    ax.set_title(title, color=PAPER, fontsize=10, loc="left")
-    ax.tick_params(colors=MUTED, labelsize=8)
+    ax.set_facecolor("none")
+    ax.set_title(title, color=INK, fontsize=10, loc="left", fontweight="semibold")
+    ax.tick_params(colors=MUTED, labelsize=8, length=3)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):
-        ax.spines[side].set_color((1, 1, 1, 0.25))
+        ax.spines[side].set_color(GRID)
+    ax.grid(axis="y", color=GRID, lw=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
     ax.set_xlim(0, 255)
 
 
@@ -162,17 +187,21 @@ def _fig(width: float, height: float, cols: int = 1):
     return fig, (axes if cols > 1 else [axes])
 
 
+def _legend(ax, **kwargs) -> None:
+    ax.legend(frameon=False, labelcolor=INK, fontsize=8, **kwargs)
+
+
 def _draw_hist(ax, img: np.ndarray) -> None:
     x = np.arange(256)
     if utils.is_color(img):
-        for name, colour in zip("BGR", ("#7fb4ff", "#8fd694", "#ff7a66")):
+        for name, colour in CHANNELS.items():
             h = histograms.channel_histograms(img)[name]
-            ax.fill_between(x, h, color=colour, alpha=0.22)
-            ax.plot(x, h, color=colour, lw=1)
+            ax.fill_between(x, h, color=colour, alpha=0.16)
+            ax.plot(x, h, color=colour, lw=1.2)
     else:
         h = histograms.gray_histogram(img)
-        ax.fill_between(x, h, color=PAPER, alpha=0.25)
-        ax.plot(x, h, color=PAPER, lw=1)
+        ax.fill_between(x, h, color=INK, alpha=0.14)
+        ax.plot(x, h, color=INK, lw=1.2)
     ax.set_yticks([])
 
 
@@ -196,12 +225,72 @@ def lut_figure(lut: np.ndarray) -> None:
     fig, (ax,) = _fig(4.6, 3.0)
     _style(ax, "equalization mapping (input level to output level)")
     ax.plot([0, 255], [0, 255], color=MUTED, lw=1, ls="--", label="identity")
-    ax.plot(np.arange(256), lut, color=SAFE, lw=2, label="equalized")
+    ax.plot(np.arange(256), lut, color=ACCENT, lw=2, label="equalized")
     ax.set_ylim(0, 255)
-    ax.legend(frameon=False, labelcolor=PAPER, fontsize=8)
+    _legend(ax)
     fig.tight_layout()
     st.pyplot(fig, clear_figure=True)
     plt.close(fig)
+
+
+def cdf_figure(before: np.ndarray, after: np.ndarray) -> None:
+    """Cumulative histograms. Equalization is visible here as a straightened line."""
+    fig, (ax,) = _fig(4.6, 2.9)
+    _style(ax, "cumulative distribution")
+    x = np.arange(256)
+    for img, colour, name in ((before, MUTED, "original"), (after, ACCENT, "processed")):
+        ax.plot(x, histograms.cdf(histograms.gray_histogram(img)), color=colour, lw=1.8, label=name)
+    ax.plot([0, 255], [0, 1], color=AMBER, lw=1, ls=":", label="perfectly flat")
+    ax.set_ylim(0, 1)
+    _legend(ax, loc="lower right")
+    fig.tight_layout()
+    st.pyplot(fig, clear_figure=True)
+    plt.close(fig)
+
+
+def scorecard(before: np.ndarray, after: np.ndarray) -> None:
+    """How far the result moved from the original, in four numbers."""
+    score = metrics.scorecard(before, after)
+    focus = score["sharpness_out"] / max(score["sharpness_in"], 1e-6)
+    ssim_tone = "good" if score["ssim"] > 0.9 else ("warn" if score["ssim"] < 0.5 else "")
+    st.markdown(theme.chips_html([
+        ("similarity", f"{score['ssim']:.3f}", "SSIM, 1.0 = untouched", ssim_tone),
+        ("fidelity", metrics.format_psnr(score["psnr"]), "PSNR against the original", ""),
+        ("pixels moved", f"{score['changed']:.1f}%", "changed by more than 2 levels", ""),
+        ("sharpness", f"{focus:.2f}x", "Laplacian variance ratio",
+         "good" if focus > 1.05 else ("warn" if focus < 0.95 else "")),
+    ]), unsafe_allow_html=True)
+    st.caption("SSIM compares local structure, so it tracks what the eye notices better than PSNR. "
+               "A low score is not a bad result: a heavy effect is *meant* to move far from the original.")
+
+
+def code_panel(source: str, filename: str, caption: str = "") -> None:
+    with st.expander("Python source (runs without PixelForge installed)"):
+        if caption:
+            st.caption(caption)
+        st.code(source, language="python")
+        st.download_button("Download the script", source.encode("utf-8"), file_name=filename,
+                           mime="text/x-python", key=f"dl_{filename}")
+
+
+def spectrum_panel(result: dict, source: np.ndarray) -> None:
+    """The four pictures that make a frequency-domain filter make sense."""
+    frames([
+        ("Input", source, "spatial domain"),
+        ("Magnitude spectrum", result["spectrum"], "log(1 + |F|), DC at centre"),
+        ("Filter H(u,v)", result["mask"], "white keeps, black removes"),
+        ("After the mask", result["filtered_spectrum"], f"{result['energy_kept']:.1f}% of energy left"),
+        ("Result", result["result"], "back in the spatial domain"),
+    ], layout="sheet", thumb=360)
+
+
+def metrics_table(rows: list[dict], caption: str = "") -> None:
+    if not rows:
+        st.caption("Nothing matched. Try lowering the minimum area or changing the threshold.")
+        return
+    st.dataframe(rows, hide_index=True)
+    if caption:
+        st.caption(caption)
 
 
 def otsu_figure(gray: np.ndarray, sigma_b: np.ndarray, t_mine: int, t_cv: int) -> None:
@@ -209,13 +298,13 @@ def otsu_figure(gray: np.ndarray, sigma_b: np.ndarray, t_mine: int, t_cv: int) -
     _style(ax, "Otsu: histogram and between-class variance")
     hist = histograms.gray_histogram(gray)
     x = np.arange(256)
-    ax.fill_between(x, hist / max(hist.max(), 1), color=PAPER, alpha=0.22)
+    ax.fill_between(x, hist / max(hist.max(), 1), color=INK, alpha=0.13)
     ax.plot(x, sigma_b / max(sigma_b.max(), 1e-9), color=AMBER, lw=1.6, label="between-class variance")
-    ax.axvline(t_mine, color=SAFE, lw=2, label=f"scratch T = {t_mine}")
+    ax.axvline(t_mine, color=ACCENT, lw=2, label=f"scratch T = {t_mine}")
     if t_cv != t_mine:
-        ax.axvline(t_cv, color="#7fb4ff", lw=1.5, ls="--", label=f"OpenCV T = {t_cv}")
+        ax.axvline(t_cv, color=BLUE, lw=1.5, ls="--", label=f"OpenCV T = {t_cv}")
     ax.set_yticks([])
-    ax.legend(frameon=False, labelcolor=PAPER, fontsize=8)
+    _legend(ax)
     fig.tight_layout()
     st.pyplot(fig, clear_figure=True)
     plt.close(fig)
